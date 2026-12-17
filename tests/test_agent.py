@@ -254,3 +254,16 @@ def test_uploader_auth_and_rate_limit_errors(tmp_path: Path) -> None:
     with pytest.raises(TransientUploadError) as exc:
         up.submit(make_batch())
     assert exc.value.retry_after == 42
+
+
+def test_cli_accepts_config_before_or_after_subcommand(tmp_path: Path) -> None:
+    from sentinel.agent.cli import _parser
+
+    cfg = tmp_path / "a.toml"
+    for argv in (
+        ["-c", str(cfg), "run"],
+        ["run", "--config", str(cfg)],
+        ["--config", str(cfg), "enroll", "--token", "t"],
+    ):
+        assert _parser().parse_args(argv).config == cfg
+    assert _parser().parse_args(["run"]).config is None

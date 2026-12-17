@@ -28,20 +28,25 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="sentinel-agent")
     parser.add_argument("-c", "--config", type=Path, help="path to agent TOML config")
     parser.add_argument("--plain-logs", action="store_true", help="human readable logs")
+    # The same options are accepted after the subcommand ("sentinel-agent run --config x.toml").
+    # SUPPRESS keeps a value given before the subcommand from being reset to the default.
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("-c", "--config", type=Path, default=argparse.SUPPRESS, help="path to agent TOML config")
+    common.add_argument("--plain-logs", action="store_true", default=argparse.SUPPRESS, help="human readable logs")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    collect = sub.add_parser("collect", help="collect one snapshot and print it as JSON")
+    collect = sub.add_parser("collect", parents=[common], help="collect one snapshot and print it as JSON")
     collect.add_argument("--pretty", action="store_true")
 
-    enroll_p = sub.add_parser("enroll", help="enroll this host with the Sentinel server")
+    enroll_p = sub.add_parser("enroll", parents=[common], help="enroll this host with the Sentinel server")
     enroll_p.add_argument(
         "--token",
         default=os.environ.get("SENTINEL_ENROLLMENT_TOKEN"),
         help="one-time enrollment token (or set SENTINEL_ENROLLMENT_TOKEN)",
     )
 
-    sub.add_parser("run", help="run continuously and upload telemetry")
-    sub.add_parser("fim-baseline", help="create a new file integrity baseline")
+    sub.add_parser("run", parents=[common], help="run continuously and upload telemetry")
+    sub.add_parser("fim-baseline", parents=[common], help="create a new file integrity baseline")
     return parser
 
 

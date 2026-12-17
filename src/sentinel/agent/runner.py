@@ -142,7 +142,7 @@ class AgentLoop:
                 if result and (result.alerts_created or result.alerts_updated):
                     log.info(
                         "server raised alerts",
-                        extra={"created": result.alerts_created, "updated": result.alerts_updated},
+                        extra={"alerts_created": result.alerts_created, "alerts_updated": result.alerts_updated},
                     )
                 self._backoff.reset()
                 self._stop.wait(self.TICK_SECONDS)

@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-slate-950 text-slate-200 antialiased;
+    font-size: 13px;
+  }
+  ::selection {
+    @apply bg-sky-500/30;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-1 outline-sky-500;
+  }
+}
+
+@layer components {
+  .input {
+    @apply h-8 rounded border border-slate-700 bg-slate-900 px-2 text-slate-200 placeholder:text-slate-500 focus:border-sky-600 focus:outline-none;
+  }
+  .btn {
+    @apply inline-flex h-8 items-center gap-1.5 rounded border border-slate-700 bg-slate-800 px-3 font-medium text-slate-200 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-sky-600 bg-sky-600 text-white hover:bg-sky-500;
+  }
+  .btn-danger {
+    @apply border-red-800 bg-red-900/60 text-red-100 hover:bg-red-800;
+  }
+  .btn-sm {
+    @apply h-6 px-2 text-xs;
+  }
+  .label {
+    @apply mb-1 block text-[11px] font-semibold tracking-wide text-slate-400 uppercase;
+  }
+  .mono {
+    @apply font-mono text-[12px];
+  }
+}

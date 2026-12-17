@@ -16,6 +16,9 @@ dist/
 # Local data / secrets — never commit
 .env
 *.db
+*.db-shm
+*.db-wal
+*.db-journal
 *.sqlite3
 agent-state/
 agent.toml

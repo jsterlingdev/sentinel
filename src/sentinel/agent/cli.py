@@ -1,9 +1,9 @@
 """``sentinel-agent`` command line.
 
-    sentinel-agent collect --pretty            # one local snapshot, nothing sent anywhere
-    sentinel-agent enroll --token <token>      # exchange a one-time token for credentials
-    sentinel-agent run                         # continuous monitoring
-    sentinel-agent fim-baseline                # (re)build the FIM baseline
+sentinel-agent collect --pretty            # one local snapshot, nothing sent anywhere
+sentinel-agent enroll --token <token>      # exchange a one-time token for credentials
+sentinel-agent run                         # continuous monitoring
+sentinel-agent fim-baseline                # (re)build the FIM baseline
 """
 
 from __future__ import annotations
@@ -73,11 +73,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "run":
-        creds = AgentCredentials.load(config.credentials_path)
-        if creds is None:
+        stored = AgentCredentials.load(config.credentials_path)
+        if stored is None:
             log.error("agent not enrolled; run 'sentinel-agent enroll' first")
             return 1
-        return AgentLoop(Collector(config), TelemetryUploader(config, creds)).run()
+        return AgentLoop(Collector(config), TelemetryUploader(config, stored)).run()
 
     return 1
 

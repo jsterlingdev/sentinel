@@ -36,9 +36,7 @@ def _windows_software() -> list[SoftwareInfo]:
                     except OSError:
                         continue
                     key = (name, version)
-                    found[key] = SoftwareInfo(
-                        name=name[:256], version=version[:256], publisher=publisher[:256]
-                    )
+                    found[key] = SoftwareInfo(name=name[:256], version=version[:256], publisher=publisher[:256])
     return sorted(found.values(), key=lambda s: s.name.lower())
 
 

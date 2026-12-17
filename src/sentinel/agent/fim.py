@@ -159,9 +159,7 @@ class FileIntegrityMonitor:
         return len(self.baseline)
 
     @staticmethod
-    def diff(
-        old: dict[str, FileRecord], new: dict[str, FileRecord], now: datetime
-    ) -> list[FimChange]:
+    def diff(old: dict[str, FileRecord], new: dict[str, FileRecord], now: datetime) -> list[FimChange]:
         changes: list[FimChange] = []
         for path in sorted(new.keys() - old.keys()):
             rec = new[path]

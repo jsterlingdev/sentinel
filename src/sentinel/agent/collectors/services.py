@@ -15,7 +15,7 @@ from sentinel.common.schemas import ServiceInfo
 
 def _windows_services() -> list[ServiceInfo]:
     services: list[ServiceInfo] = []
-    for svc in psutil.win_service_iter():  # type: ignore[attr-defined]
+    for svc in psutil.win_service_iter():  # type: ignore[attr-defined,unused-ignore]  # Windows-only API
         try:
             info = svc.as_dict()
         except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):

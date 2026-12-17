@@ -89,9 +89,7 @@ class AgentCredentials:
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        payload = json.dumps(
-            {"agent_id": self.agent_id, "agent_key": self.agent_key, "server_url": self.server_url}
-        )
+        payload = json.dumps({"agent_id": self.agent_id, "agent_key": self.agent_key, "server_url": self.server_url})
         # Create with owner-only permissions (honoured on POSIX; on Windows the file inherits
         # the ACL of the agent's state directory, which should be restricted at install time).
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)

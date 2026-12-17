@@ -62,7 +62,7 @@ def _parse_line_time(line: str, now: datetime) -> datetime:
         return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
     if m := _SYSLOG_TS.match(line):
         # Classic syslog has no year or zone; assume current year and UTC (documented limit).
-        parsed = datetime.strptime(  # noqa: DTZ007 - zone applied immediately below
+        parsed = datetime.strptime(
             f"{now.year} {m.group('mon')} {m.group('day')} {m.group('time')}", "%Y %b %d %H:%M:%S"
         ).replace(tzinfo=UTC)
         if parsed > now:  # log line from last December read in January
@@ -71,9 +71,7 @@ def _parse_line_time(line: str, now: datetime) -> datetime:
     return now
 
 
-def parse_linux_auth_lines(
-    lines: Iterable[str], source: str, now: datetime | None = None
-) -> list[SecurityEvent]:
+def parse_linux_auth_lines(lines: Iterable[str], source: str, now: datetime | None = None) -> list[SecurityEvent]:
     now = now or datetime.now(UTC)
     events: list[SecurityEvent] = []
     for line in lines:
@@ -202,16 +200,14 @@ def parse_windows_events_xml(xml_text: str, channel: str) -> tuple[list[Security
             continue
         if event_id == 4624 and data.get("LogonType") not in _INTERESTING_LOGON_TYPES:
             continue
-        if event_id in (4728, 4732, 4756) and data.get("TargetUserName", "").lower() not in (
-            ADMIN_GROUPS
-        ):
+        if event_id in (4728, 4732, 4756) and data.get("TargetUserName", "").lower() not in (ADMIN_GROUPS):
             continue
         if event_id == 7036 and "stopped" not in data.get("param2", "").lower():
             continue
         username = data.get("TargetUserName") or data.get("SubjectUserName") or ""
         if event_id in (4728, 4732, 4756):
             username = data.get("MemberName") or data.get("MemberSid") or username
-        raw = {k: v for k, v in list(data.items())[:30]}
+        raw = dict(list(data.items())[:30])
         raw["EventID"] = str(event_id)
         message = f"{channel} event {event_id}"
         if event_id == 7036:
@@ -269,9 +265,7 @@ class WindowsEventLogReader:
         return events, errors
 
 
-def collect_security_events(
-    os_family: str, state: dict[str, Any]
-) -> tuple[list[SecurityEvent], list[str]]:
+def collect_security_events(os_family: str, state: dict[str, Any]) -> tuple[list[SecurityEvent], list[str]]:
     if os_family == "windows":
         return WindowsEventLogReader(state).read()
     if os_family == "linux":

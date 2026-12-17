@@ -50,9 +50,7 @@ class Backoff:
 
 
 def enroll(config: AgentConfig, enrollment_token: str, host: HostInfo) -> AgentCredentials:
-    request = EnrollmentRequest(
-        enrollment_token=enrollment_token, host=host, agent_version=__version__
-    )
+    request = EnrollmentRequest(enrollment_token=enrollment_token, host=host, agent_version=__version__)
     with httpx.Client(
         base_url=config.server_url,
         verify=config.tls_verify(),
@@ -107,9 +105,7 @@ class TelemetryUploader:
 
     def _send(self, payload: str) -> IngestResponse:
         try:
-            resp = self._client.post(
-                "/api/v1/ingest", content=payload, headers={"Content-Type": "application/json"}
-            )
+            resp = self._client.post("/api/v1/ingest", content=payload, headers={"Content-Type": "application/json"})
         except httpx.TransportError as exc:
             raise TransientUploadError(f"network error: {exc.__class__.__name__}") from exc
         if resp.status_code in (401, 403):
@@ -121,8 +117,7 @@ class TelemetryUploader:
             # The server will never accept this batch; drop it rather than block the queue.
             log.error("server rejected batch as invalid", extra={"detail": resp.text[:500]})
             return IngestResponse.model_validate(
-                {"accepted": False, "alerts_created": 0, "alerts_updated": 0,
-                 "server_time": "1970-01-01T00:00:00Z"}
+                {"accepted": False, "alerts_created": 0, "alerts_updated": 0, "server_time": "1970-01-01T00:00:00Z"}
             )
         if resp.status_code >= 400:
             raise TransientUploadError(f"server error HTTP {resp.status_code}")

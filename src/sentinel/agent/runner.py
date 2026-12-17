@@ -153,8 +153,7 @@ class AgentLoop:
                 delay = exc.retry_after or self._backoff.next_delay()
                 log.warning(
                     "upload failed; will retry",
-                    extra={"reason": str(exc), "retry_in": round(delay, 1),
-                           "spooled": self._uploader.spooled},
+                    extra={"reason": str(exc), "retry_in": round(delay, 1), "spooled": self._uploader.spooled},
                 )
                 self._stop.wait(delay)
         self._uploader.close()

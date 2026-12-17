@@ -11,7 +11,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---- 2. python wheel
-FROM python:3.13-slim AS wheel
+FROM python:3.15-slim AS wheel
 WORKDIR /build
 RUN pip install --no-cache-dir hatchling
 COPY pyproject.toml README.md LICENSE ./
@@ -19,7 +19,7 @@ COPY src ./src
 RUN python -m hatchling build -t wheel -d /dist
 
 # ---- 3. runtime
-FROM python:3.13-slim
+FROM python:3.15-slim
 ARG INSTALL_AI=false
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

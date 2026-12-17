@@ -143,3 +143,27 @@ def test_demo_api_and_overview_separation(
     reset = client.delete("/api/v1/demo", headers=admin_h).json()
     assert reset["endpoints"] == 4
     assert client.get("/api/v1/alerts", headers=viewer_h).json()["total"] == 0
+
+
+def test_demo_only_outage_host_is_offline_and_heartbeat_keeps_hosts_online(
+    session: Session, settings: Settings
+) -> None:
+    from datetime import timedelta
+
+    from sentinel.server.api.common import endpoint_status
+    from sentinel.server.automation.engine import get_config
+    from sentinel.server.demo.lab import demo_heartbeat, reset_demo_data
+
+    ref = datetime.now(UTC).replace(microsecond=0)
+    seed_demo(session, settings, now=ref)
+    status = {
+        e.hostname: endpoint_status(e, settings.agent_offline_after_seconds) for e in session.scalars(select(Endpoint))
+    }
+    assert status == {"demo-web-01": "online", "demo-ws-07": "online", "demo-app-02": "online", "demo-db-01": "offline"}
+    offline_alerts = session.scalars(select(Alert).where(Alert.rule_id == "availability.endpoint_offline")).all()
+    assert [a.title for a in offline_alerts] == ["Endpoint offline: demo-db-01"]
+    assert get_config(session, "demo_heartbeat").enabled
+
+    assert demo_heartbeat(session, ref + timedelta(minutes=10)) == ["demo-app-02", "demo-web-01", "demo-ws-07"]
+    reset_demo_data(session)
+    assert not get_config(session, "demo_heartbeat").enabled

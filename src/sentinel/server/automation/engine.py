@@ -35,7 +35,7 @@ def get_config(session: Session, key: str) -> AutomationWorkflowConfig:
     if cfg is None:
         wf = WORKFLOWS[key]
         cfg = AutomationWorkflowConfig(
-            key=key, enabled=True, interval_seconds=wf.default_interval_seconds, parameters={}
+            key=key, enabled=wf.default_enabled, interval_seconds=wf.default_interval_seconds, parameters={}
         )
         session.add(cfg)
         session.flush()

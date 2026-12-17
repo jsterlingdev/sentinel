@@ -26,6 +26,7 @@ PASSWORDS = {
 @pytest.fixture
 def settings() -> Settings:
     return Settings(
+        _env_file=None,  # never pick up a developer's local .env  # type: ignore[call-arg]
         environment="test",
         database_url="sqlite://",
         secret_key="test-secret-key-0123456789abcdef0123456789",  # type: ignore[arg-type]

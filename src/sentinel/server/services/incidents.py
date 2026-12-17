@@ -262,10 +262,10 @@ def correlate_endpoint(session: Session, endpoint: Endpoint, now: datetime) -> I
     qualifies = max_sev is Severity.CRITICAL or (len(distinct_rules) >= 2 and max_sev.rank >= Severity.HIGH.rank)
     if not qualifies:
         return None
-    title = (
-        f"Correlated activity on {endpoint.hostname}: "
-        + ", ".join(sorted({a.title.split(":")[0] for a in candidates}))[:200]
-    )
+    lead = max(candidates, key=lambda a: (a.severity.rank, a.last_seen_at))
+    others = len(candidates) - 1
+    title = f"{endpoint.hostname}: {lead.title}" + (f" (+{others} related alert{'s' * (others > 1)})" if others else "")
+    title = title[:200]
     description = (
         f"Opened automatically: {len(candidates)} alert(s) from {len(distinct_rules)} rule(s) on "
         f"{endpoint.hostname} within {int(window.total_seconds() // 60)} minutes "

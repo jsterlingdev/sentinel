@@ -38,10 +38,10 @@ SECURITY_HEADERS = {
     "Cross-Origin-Opener-Policy": "same-origin",
     "Content-Security-Policy": (
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-        "connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     ),
 }
-FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
+DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
 
 
 def bootstrap(db: Database, settings: Settings) -> None:
@@ -173,16 +173,17 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
             return JSONResponse({"status": "database unavailable"}, status_code=503)
         return JSONResponse({"status": "ready"})
 
-    if FRONTEND_DIST.is_dir():
-        index = FRONTEND_DIST / "index.html"
+    frontend_dist = settings.frontend_dist or DEFAULT_FRONTEND_DIST
+    if frontend_dist.is_dir():
+        index = frontend_dist / "index.html"
 
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str) -> FileResponse:
             if path.startswith("api/"):
                 raise HTTPException(404, "not found")
-            candidate = (FRONTEND_DIST / path).resolve()
+            candidate = (frontend_dist / path).resolve()
             # Path traversal guard: only serve files that live inside the dist directory.
-            if path and candidate.is_file() and FRONTEND_DIST.resolve() in candidate.parents:
+            if path and candidate.is_file() and frontend_dist.resolve() in candidate.parents:
                 return FileResponse(candidate)
             return FileResponse(index)
 

@@ -35,3 +35,6 @@ frontend/.vite/
 Thumbs.db
 .idea/
 .vscode/
+
+# Local tool configuration
+.claude/

@@ -107,6 +107,7 @@ class Workflow(ABC):
     default_params: ClassVar[dict[str, Any]] = {}
     max_attempts: ClassVar[int] = 3
     always_requires_approval: ClassVar[bool] = False
+    default_enabled: ClassVar[bool] = True
 
     def requires_approval(self, params: dict[str, Any]) -> bool:
         return self.always_requires_approval
@@ -482,6 +483,25 @@ class RetentionWorkflow(Workflow):
         return {"deleted": deleted}
 
 
+class DemoHeartbeatWorkflow(Workflow):
+    key = "demo_heartbeat"
+    name = "Demo lab heartbeat (simulated)"
+    description = (
+        "Keeps the demo lab's healthy simulated hosts reporting through the normal ingest path so "
+        "they do not all appear offline. demo-db-01 stays silent (outage scenario). Enabled only "
+        "while demo data is loaded; never touches real endpoints."
+    )
+    default_interval_seconds = 120
+    default_enabled = False
+
+    def run(self, ctx: WorkflowContext) -> dict[str, Any]:
+        from sentinel.server.demo.lab import demo_heartbeat  # demo lab imports this module
+
+        hosts = demo_heartbeat(ctx.session, ctx.now)
+        ctx.info(f"simulated telemetry for {', '.join(hosts) or 'no demo hosts'}")
+        return {"hosts": hosts}
+
+
 WORKFLOWS: dict[str, Workflow] = {
     w.key: w
     for w in [
@@ -493,5 +513,6 @@ WORKFLOWS: dict[str, Workflow] = {
         DailySummaryWorkflow(),
         InactiveAgentsWorkflow(),
         RetentionWorkflow(),
+        DemoHeartbeatWorkflow(),
     ]
 }

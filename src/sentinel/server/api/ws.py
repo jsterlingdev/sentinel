@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from starlette.concurrency import run_in_threadpool
@@ -28,10 +29,17 @@ def _authenticate(ws: WebSocket, token: str) -> int | None:
         return user.id if user else None
 
 
+def _origin_allowed(origin: str, ws: WebSocket) -> bool:
+    """Same-origin (dashboard served by this API) or an explicitly configured CORS origin."""
+    if origin in ws.app.state.settings.cors_origins:
+        return True
+    return urlsplit(origin).netloc.lower() == ws.headers.get("host", "").lower()
+
+
 @router.websocket("/ws")
 async def events_socket(ws: WebSocket) -> None:
     origin = ws.headers.get("origin")
-    if origin and origin not in ws.app.state.settings.cors_origins:
+    if origin and not _origin_allowed(origin, ws):
         await ws.close(code=POLICY_VIOLATION)  # cross-site WebSocket hijacking protection
         return
     await ws.accept()

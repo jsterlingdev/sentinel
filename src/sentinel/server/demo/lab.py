@@ -242,6 +242,7 @@ def reset_demo_data(session: Session) -> dict[str, int]:
         "endpoints": delete_count(session, delete(Endpoint).where(Endpoint.is_demo.is_(True))),
     }
     delete_count(session, delete(SecurityEventRecord).where(SecurityEventRecord.is_demo.is_(True)))
+    _set_heartbeat(session, False)
     session.flush()
     return counts
 
@@ -258,6 +259,36 @@ def _ev(
     return SecurityEvent(
         event_type=t, occurred_at=at, source=source, username=user, source_ip=ip, message=msg, raw=raw or {}
     )
+
+
+# Hosts that keep reporting after the scenarios, and the state they report in. demo-db-01 is
+# deliberately absent: its silence is the endpoint-outage scenario.
+STEADY_STATE: dict[str, dict[str, Any]] = {
+    "demo-web-01": {},
+    "demo-ws-07": {"stopped_services": {"WinDefend"}},  # Defender was stopped by the intruder
+    "demo-app-02": {"disk": 94.0},  # disk saturation is not remediated in the scenario
+}
+
+
+def demo_heartbeat(session: Session, now: datetime, seed: int = 1337) -> list[str]:
+    """Ingest one benign telemetry batch for each healthy demo host (real pipeline, demo flag set)."""
+    hosts = {h.hostname: h for h in HOSTS}
+    builder = DemoBuilder(seed + int(now.timestamp()) // 60)
+    reported: list[str] = []
+    stmt = select(Endpoint).where(
+        Endpoint.is_demo.is_(True), Endpoint.revoked.is_(False), Endpoint.hostname.in_(list(STEADY_STATE))
+    )
+    for ep in session.scalars(stmt.order_by(Endpoint.hostname)):
+        host = hosts[ep.hostname]
+        ingest_batch(session, ep, builder.batch(host, now, **STEADY_STATE[ep.hostname]), now=now)
+        reported.append(ep.hostname)
+    return reported
+
+
+def _set_heartbeat(session: Session, enabled: bool) -> None:
+    from sentinel.server.automation.engine import get_config
+
+    get_config(session, "demo_heartbeat").enabled = enabled
 
 
 def seed_demo(session: Session, settings: Settings, *, seed: int = 1337, now: datetime | None = None) -> dict[str, Any]:
@@ -505,6 +536,10 @@ def seed_demo(session: Session, settings: Settings, *, seed: int = 1337, now: da
         now=t3 + timedelta(minutes=31),
     )
 
+    # Healthy hosts report again "now", so only demo-db-01 is offline when the health check runs.
+    demo_heartbeat(session, now, seed)
+    _set_heartbeat(session, True)
+
     # ---- Automation: health check (outage), escalation, daily summary
     sent: list[dict[str, Any]] = []
 
@@ -529,8 +564,8 @@ def seed_demo(session: Session, settings: Settings, *, seed: int = 1337, now: da
         actor="demo-lab",
         description="Log volume grew after debug logging was left enabled.",
         is_demo=True,
+        at=now - timedelta(days=2),
     )
-    closed.created_at = now - timedelta(days=2)
     incident_service.set_status(session, closed, IncidentStatus.INVESTIGATING, "demo-lab")
     if analyst:
         incident_service.assign(session, closed, analyst, "demo-lab")

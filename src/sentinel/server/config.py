@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import secrets
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, model_validator
@@ -27,6 +28,8 @@ class Settings(BaseSettings):
     secret_key: SecretStr = SecretStr("")
     access_token_minutes: int = Field(default=30, ge=5, le=24 * 60)
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    # Built dashboard to serve at "/". Defaults to frontend/dist in a source checkout.
+    frontend_dist: Path | None = None
     log_level: str = "INFO"
     json_logs: bool = True
 

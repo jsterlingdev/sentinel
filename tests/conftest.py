@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -11,7 +12,7 @@ from sqlalchemy.orm import Session
 from sentinel.common.schemas import HostInfo, Metrics, TelemetryBatch
 from sentinel.server.app import create_app
 from sentinel.server.config import Settings
-from sentinel.server.db import Database
+from sentinel.server.db import Base, Database
 from sentinel.server.models import Role, User
 from sentinel.server.security import hash_password
 
@@ -23,12 +24,17 @@ PASSWORDS = {
 }
 
 
+# The suite runs on in-memory SQLite by default. CI also runs it against PostgreSQL by setting
+# SENTINEL_TEST_DATABASE_URL (each test then starts from freshly created tables).
+TEST_DATABASE_URL = os.environ.get("SENTINEL_TEST_DATABASE_URL", "sqlite://")
+
+
 @pytest.fixture
 def settings() -> Settings:
     return Settings(
         _env_file=None,  # never pick up a developer's local .env  # type: ignore[call-arg]
         environment="test",
-        database_url="sqlite://",
+        database_url=TEST_DATABASE_URL,
         secret_key="test-secret-key-0123456789abcdef0123456789",  # type: ignore[arg-type]
         scheduler_enabled=False,
         json_logs=False,
@@ -38,8 +44,10 @@ def settings() -> Settings:
 
 
 @pytest.fixture
-def db(settings: Settings) -> Database:
+def db(settings: Settings) -> Iterator[Database]:
     database = Database(settings.database_url)
+    if not settings.database_url.startswith("sqlite"):
+        Base.metadata.drop_all(database.engine)
     database.create_all()
     with database.session() as s:
         for name, role in (
@@ -49,7 +57,8 @@ def db(settings: Settings) -> Database:
             ("admin2", Role.ADMIN),
         ):
             s.add(User(username=name, role=role, password_hash=hash_password(PASSWORDS[name])))
-    return database
+    yield database
+    database.engine.dispose()
 
 
 @pytest.fixture

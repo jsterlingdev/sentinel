@@ -1,0 +1,30 @@
+# Sentinel agent configuration. Copy to agent.toml (gitignored) and adjust.
+#   sentinel-agent enroll --config agent.toml --token <enrollment token>
+#   sentinel-agent run --config agent.toml
+
+server_url = "https://sentinel.example.internal"   # use HTTPS outside a local lab
+verify_tls = true
+ca_bundle = ""              # path to a private CA bundle, if your server uses one
+state_dir = "agent-state"   # credentials (0600), log offsets and FIM baseline live here
+log_level = "INFO"
+request_timeout_seconds = 15
+max_spooled_batches = 200   # telemetry kept in memory while the server is unreachable
+
+[intervals]                 # seconds; minimum 5
+metrics = 30
+processes = 60
+network = 60
+security_logs = 30
+services = 300
+software = 3600
+fim = 300
+
+[fim]
+# Only these directories are hashed. Filesystem roots are refused; symlinks are not followed.
+paths = [
+  # "/etc/ssh",
+  # "C:\\ProgramData\\MyApp\\config",
+]
+exclude = ["*.tmp", "*.swp", "*~"]
+max_file_size_bytes = 52428800
+trust_mtime = false         # true = skip re-hashing when size and mtime are unchanged

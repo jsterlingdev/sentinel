@@ -1,0 +1,42 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security vulnerabilities must not be reported here.** See SECURITY.md.
+        Do not paste real hostnames, IP addresses, usernames, credentials or log excerpts
+        from production systems; redact them first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations: { required: true }
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Load the demo lab\n2. Open Alerts\n3. ..."
+    validations: { required: true }
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options: [Agent, Server / API, Detection rules, Dashboard, Automation, AI assistant, Docker / deployment, Docs]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "OS, Python version, SQLite or PostgreSQL, Docker or not"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output (redacted)
+      render: text

@@ -1,0 +1,25 @@
+name: Detection rule proposal
+description: Propose a new detection or a change to an existing rule
+labels: [detection]
+body:
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: Behaviour to detect
+      description: What attacker or misconfiguration behaviour should this catch?
+    validations: { required: true }
+  - type: input
+    id: mitre
+    attributes:
+      label: MITRE ATT&CK technique(s)
+      placeholder: "T1053.005 - verify on attack.mitre.org"
+  - type: textarea
+    id: telemetry
+    attributes:
+      label: Telemetry required
+      description: Which agent data (processes, events, network, FIM...) is needed? Is it already collected?
+  - type: textarea
+    id: fp
+    attributes:
+      label: Expected false positives
+    validations: { required: true }

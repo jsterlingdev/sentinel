@@ -154,9 +154,11 @@ class SuspiciousProcessRule(Rule):
             return []
         disabled = set(self.params["disabled_indicators"])
         allowed = {p.lower() for p in self.params["allow_exe_paths"]}
+        # Fire when a matching process is first observed, not again on every snapshot it survives.
+        still_running = ctx.history.previous_processes(ctx.endpoint.id)
         out: list[Detection] = []
         for proc in ctx.batch.processes:
-            if proc.exe.lower() in allowed:
+            if proc.exe.lower() in allowed or (proc.pid, proc.cmdline) in still_running:
                 continue
             for ind in INDICATORS:
                 if ind.id in disabled:
@@ -213,7 +215,10 @@ class MasqueradingRule(Rule):
             return []
         out: list[Detection] = []
         known = ctx.history.known_processes(ctx.endpoint.id) if self.params["report_new_processes"] else set()
+        still_running = ctx.history.previous_processes(ctx.endpoint.id)
         for proc in ctx.batch.processes:
+            if (proc.pid, proc.cmdline) in still_running:
+                continue
             name, exe = proc.name.lower(), proc.exe.lower()
             if (
                 name in _SYSTEM_BINARIES

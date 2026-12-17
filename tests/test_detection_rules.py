@@ -35,6 +35,7 @@ NOW = datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
 class FakeHistory:
     events: list[EventView] = field(default_factory=list)
     processes: set[tuple[str, str]] = field(default_factory=set)
+    running: set[tuple[int, str]] = field(default_factory=set)
     listening: set[tuple[str, int]] = field(default_factory=set)
     services: dict[str, str] = field(default_factory=dict)
     peers: set[tuple[str, int]] = field(default_factory=set)
@@ -45,6 +46,9 @@ class FakeHistory:
 
     def known_processes(self, endpoint_id: str) -> set[tuple[str, str]]:
         return self.processes
+
+    def previous_processes(self, endpoint_id: str) -> set[tuple[int, str]]:
+        return self.running
 
     def listening_baseline(self, endpoint_id: str) -> set[tuple[str, int]]:
         return self.listening
@@ -349,3 +353,14 @@ def test_validate_params() -> None:
     for bad in ({"unknown": 1}, {"threshold": "5"}, {"threshold": -1}, {"threshold": True}):
         with pytest.raises(ValueError):
             validate_params(BruteForceRule, bad)
+
+
+def test_process_rules_fire_once_per_process_lifetime() -> None:
+    p = proc("powershell.exe", "powershell.exe -NoP -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA")
+    assert SuspiciousProcessRule().evaluate(ctx(processes=[p]))
+    # Same pid + command line in the previous snapshot: still running, already reported.
+    seen = FakeHistory(running={(p.pid, p.cmdline)})
+    assert SuspiciousProcessRule().evaluate(ctx(history=seen, processes=[p])) == []
+    # A new instance (different pid) is a new observation.
+    again = p.model_copy(update={"pid": p.pid + 1})
+    assert SuspiciousProcessRule().evaluate(ctx(history=seen, processes=[again]))

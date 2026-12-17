@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from sentinel.server.detection.base import EventView, MetricView
 from sentinel.server.models import (
     ConnectionHistory,
+    EndpointProcess,
     EndpointService,
     KnownProcess,
     ListeningPortRecord,
@@ -44,6 +45,13 @@ class SqlHistory:
     def known_processes(self, endpoint_id: str) -> set[tuple[str, str]]:
         rows = self.s.execute(
             select(KnownProcess.name, KnownProcess.exe).where(KnownProcess.endpoint_id == endpoint_id)
+        ).all()
+        return {(r[0], r[1]) for r in rows}
+
+    def previous_processes(self, endpoint_id: str) -> set[tuple[int, str]]:
+        # Rules run before the snapshot tables are replaced, so this is the *previous* upload.
+        rows = self.s.execute(
+            select(EndpointProcess.pid, EndpointProcess.cmdline).where(EndpointProcess.endpoint_id == endpoint_id)
         ).all()
         return {(r[0], r[1]) for r in rows}
 
